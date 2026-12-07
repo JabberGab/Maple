@@ -10,6 +10,14 @@ building a stability-weighted partition tree across a Leiden resolution
 grid and pruning it to find the optimal simultaneous partition at
 multiple scales.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/JabberGab/Maple}
+  \item Report bugs at \url{https://github.com/JabberGab/Maple/issues}
+}
+
+}
 \author{
 Gabriele Dolfi
 }

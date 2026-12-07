@@ -7,10 +7,11 @@
 create_tree(reference, scores, grid, in_prop_threshold, qlevel)
 }
 \arguments{
-\item{reference}{Integer matrix of dimensions (n_obs x n_grid + 1) as
-returned by \code{calculate_stability()}, with the first column being
-the virtual root (all 1s) and subsequent columns containing Leiden
-partition labels at each resolution in \code{grid}.}
+\item{reference}{Numeric (integer-valued) matrix of dimensions
+(n_obs x n_grid + 1) as returned by \code{calculate_stability()}, with the
+first column being the virtual root (all 1s) and subsequent columns
+containing Leiden partition labels at each resolution in \code{grid}. Must
+not contain \code{NA}.}
 
 \item{scores}{Numeric matrix of dimensions (n_obs x n_grid + 1) as
 returned by \code{calculate_stability()}, with the first column being
@@ -31,9 +32,12 @@ used to assign a stability value to each node. Lower values are more
 conservative.}
 }
 \value{
-A directed \code{igraph} object with node attributes \code{name},
-\code{resolution}, \code{cluster}, \code{size} and \code{stability},
-and edge attributes \code{overlap}, \code{in_prop} and \code{out_prop}.
+A directed \code{igraph} object. Node attributes: \code{name},
+\code{level} (integer; 0 = virtual root), \code{resolution},
+\code{cluster} (character), \code{size} and \code{stability}. Edge
+attributes: \code{overlap} (number of shared cells), \code{in_prop}
+(overlap divided by the size of the child) and \code{out_prop} (overlap
+divided by the size of the parent).
 }
 \description{
 Constructs a directed tree where nodes are (resolution, cluster) pairs and
@@ -43,4 +47,17 @@ stability score, computed as the \code{qlevel}-th quantile of its cells'
 stability scores. A virtual root node at resolution 0 containing all cells
 with stability 1 is prepended to the tree, guaranteeing a valid fallback
 for every cell during pruning.
+}
+\details{
+Nodes are named \code{"<level>_<cluster>"}, where \code{level} is the
+position of the resolution in \code{grid} (0 for the virtual root, so the
+root is always \code{"0_1"}). Naming by position rather than by resolution
+value makes the tree independent of how many decimals the resolutions have.
+The exact resolution is stored in the \code{resolution} node attribute.
+
+Edges are kept only if \code{in_prop >= in_prop_threshold}. A node whose
+candidate parents all fall below the threshold has no parent and is
+unreachable from the root; \code{stability_pruning()} never visits it, so
+its cells are \dQuote{unresolved} unless another frontier node covers them.
+A node can have several parents when \code{in_prop_threshold < 0.5}.
 }

@@ -2,26 +2,44 @@
 % Please edit documentation in R/internals.R
 \name{.check_stability_inputs}
 \alias{.check_stability_inputs}
-\title{Validate and normalise inputs of calculate_stability()}
+\title{Validate and normalise the inputs of calculate_stability()}
 \usage{
 .check_stability_inputs(
   X,
   grid,
   nrep,
   split_prop,
-  k,
-  k_max,
+  graph_neighbors,
+  global_neighbors,
   prune_threshold,
   BPPARAM,
-  reference
+  reference,
+  K_max = NULL,
+  K_min = 2,
+  grid_control = list()
 )
 }
+\arguments{
+\item{X, grid, nrep, split_prop, graph_neighbors, global_neighbors, prune_threshold, BPPARAM, reference}{As in \code{calculate_stability()}.}
+
+\item{K_max, K_min, grid_control}{Automatic-grid arguments, only used when
+\code{grid} is \code{NULL}.}
+}
 \value{
-A list with \code{grid} sorted in increasing order and
-\code{reference} normalised to integer vectors and reordered
-consistently with \code{grid} (or NULL).
+A list with \code{grid} sorted in increasing order (\code{NULL} when
+the grid is to be searched from \code{K_max}) and \code{reference}, a list
+of integer vectors of length \code{nrow(X)} reordered consistently with
+\code{grid} (\code{NULL} when not supplied).
 }
 \description{
-Validate and normalise inputs of calculate_stability()
+Runs every check before any expensive computation (KNN index, graph,
+Leiden), so that invalid input fails immediately. Also normalises the
+resolution grid and the reference partitions.
+}
+\details{
+Exactly one of \code{grid} and \code{K_max} must be given. With
+\code{K_max} the grid is searched later by \code{make_grid()}, and
+\code{K_min} and \code{grid_control} are validated here; with \code{grid},
+\code{K_min} and \code{grid_control} are ignored (with a warning).
 }
 \keyword{internal}

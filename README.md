@@ -23,11 +23,12 @@ builds a stability tree and finds the optimal frontier for every
 lineage. The workflow is divided in three main steps:
 
 First Maple() function is called to obtain the observation-level
-stability scores for the chosen resolution grid.
+stability scores for the chosen maximum number of clusters.
 
 ``` r
 library(Maple)
-sce <- Maple(sce, dimred = "PCA", dims = 30, grid = seq(0.1, 2, by = 0.1))
+sce <- Maple(sce, dimred = "PCA", dims = 30, K_max = 50)
+plotGrid(sce)
 plotDiagnostics(sce)
 ```
 

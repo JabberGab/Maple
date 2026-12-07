@@ -19,7 +19,7 @@ cut_Maple(x, ...)
 \item{x}{A \code{SingleCellExperiment} or \code{MapleResult} object on
 which \code{Maple()} and \code{grow_Maple()} have been run.}
 
-\item{...}{Further arguments (ignored).}
+\item{...}{Not used; unknown arguments raise an error.}
 
 \item{stability_threshold}{Numeric between 0 and 1 or \code{"adaptive"}.
 Minimum stability score for a node to be considered valid. If
@@ -36,10 +36,13 @@ Default \code{TRUE}.}
 }
 \value{
 The same type as the input with labels and path stability added.
-For \code{MapleResult}, results are stored in \code{x$labels} and
-\code{x$path_stability}. For \code{SingleCellExperiment}, results are
-stored in \code{colData(sce)$Maple_labels} and
-\code{colData(sce)$Maple_path_stability}.
+For \code{MapleResult}, results are stored in \code{x$labels} (a factor
+whose levels follow the label numbering, with \code{"unresolved"} last),
+\code{x$path_stability} and \code{x$pruned_tree}. For
+\code{SingleCellExperiment}, labels and path stability are stored in
+\code{colData(sce)$Maple_labels} and
+\code{colData(sce)$Maple_path_stability}. Cells that belong to no stable
+cluster are \code{"unresolved"} and have \code{NA} path stability.
 }
 \description{
 Runs the third step of the Maple pipeline by pruning the

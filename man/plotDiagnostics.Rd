@@ -4,39 +4,40 @@
 \alias{plotDiagnostics}
 \title{Plot Maple diagnostic distributions}
 \usage{
-plotDiagnostics(x, qlevel = 0.2, colours = c("#E76F51", "#457B9D"))
+plotDiagnostics(x, qlevel = 0.2)
 }
 \arguments{
 \item{x}{A \code{SingleCellExperiment} or \code{MapleResult} object on
 which \code{Maple()} has been run.}
 
-\item{qlevel}{Numeric between 0 and 1. Quantile used to compute node stability
-scores for the diagnostic tree. Default 0.2.}
-
-\item{colours}{Character vector of 2 colours for the left panel
-distributions. Default is an orange-blue palette.}
+\item{qlevel}{Number between 0 and 1. Quantile of the per-cell scores used
+as the stability of a node. Use the value you plan to pass to
+\code{grow_Maple()} (default 0.2, as there).}
 }
 \value{
-A combined \code{patchwork} figure.
+A \code{patchwork} figure.
 }
 \description{
-Visualises key Maple metrics to inform parameter choices before running
+Visualises key Maple metrics to inform the choice of thresholds before
 \code{grow_Maple()} and \code{cut_Maple()}. Returns a two-panel figure:
 }
 \details{
 \itemize{
-\item Left panel: violin plots with overlaid boxplots of the
-in-proportion distribution (to inform \code{in_prop_threshold}) and
-the per-cell observational stability distribution (to inform
-\code{stability_threshold}).
-\item Right panel: minimum node stability per resolution across the
-grid, with a dashed horizontal line at the adaptive threshold
-(\code{median(scores)}). Helps identify which resolutions produce
-reliable clusters and whether the adaptive threshold is appropriate.
+\item Left: violin plots with overlaid boxplots of the in-proportion of the
+edges (to choose \code{in_prop_threshold}) and of the per-cell
+stability scores (to choose \code{stability_threshold}).
+\item Right: median node stability across the clusters of each resolution,
+with a dashed horizontal line at the adaptive threshold (the median of
+the per-cell scores). It shows at which resolutions the typical cluster
+is stable. The median is not affected by a few small unstable clusters,
+so it is not a guarantee that every cluster passes the threshold. The
+resolution axis is logarithmic when the grid spans at least a factor
+of 10.
 }
 
-The virtual root node and its edges (resolution 0) are excluded from all
-distributions.
+The virtual root and its edges (resolution 0) are excluded. The tree behind
+the plot is built on the fly without in-proportion filtering, so the plot
+can be drawn right after \code{Maple()}.
 }
 \seealso{
 \code{\link{Maple}}, \code{\link{grow_Maple}},

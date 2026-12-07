@@ -4,26 +4,26 @@
 \alias{plotTree}
 \title{Plot the Maple partition tree}
 \usage{
-plotTree(
-  x,
-  colours = c("#7A111E", "#D7263D", "#E76F51", "#E9C46A", "#A3B14A", "#4C9A2A")
-)
+plotTree(x)
 }
 \arguments{
 \item{x}{A \code{SingleCellExperiment} or \code{MapleResult} object on
 which \code{Maple()} and \code{grow_Maple()} have been run.}
-
-\item{colours}{Character vector of colours for the stability gradient,
-from low to high stability. Default is a red-to-green palette.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot} object.
 }
 \description{
-Visualises the stability-weighted partition tree built by
-\code{grow_Maple()}, with nodes sized by cluster size and coloured by
-stability score. The virtual root node at resolution 0 is shown in grey
-to indicate it is an internal anchor node.
+Visualises the partition tree built by \code{grow_Maple()}. Each node is a
+cluster at one resolution (top = coarse, bottom = fine): its size is the
+number of cells and its colour the node stability. Edges join each cluster
+to the clusters of the next resolution that overlap it, with transparency
+given by the in-proportion. The virtual root (resolution 0) is grey: it is an
+anchor and has no stability.
+}
+\details{
+The colours and scales can be changed by adding ggplot2 layers to the
+returned object.
 }
 \seealso{
 \code{\link{grow_Maple}}, \code{\link{plotPruning}},

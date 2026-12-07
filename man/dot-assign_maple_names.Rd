@@ -8,22 +8,25 @@
 }
 \arguments{
 \item{final_nodes}{Character vector. Names of the final nodes returned by
-the DFS pruning, in the format \code{"resolution_clusterid"}.}
+the DFS pruning, in the format \code{"level_clusterid"}.}
 
 \item{nodes_df}{Data frame. Node attributes from the Maple tree, containing
-at least \code{name} and \code{resolution} columns.}
+at least \code{name}, \code{resolution} and \code{cluster} columns.}
 }
 \value{
 A named character vector mapping each final node name to its
-human-readable cluster label.
+human-readable cluster label, in label order (increasing resolution, then
+Leiden cluster index) with the virtual root (\dQuote{unresolved}) last, so
+that callers can use its order as the order of the factor levels.
 }
 \description{
 Generates unique cluster identifiers for the final nodes returned by the
 DFS pruning. Each cluster is named as \code{number_Rresolution}, where
 the number reflects the depth order (coarser clusters get lower numbers,
 finer clusters get higher numbers) and the resolution is the Leiden
-resolution at which the cluster was found, rounded to 2 decimal places.
-Within the same resolution, clusters are ordered by Leiden cluster index.
-The virtual root cluster at resolution 0 is named \code{"unresolved"}.
+resolution at which the cluster was found, formatted by \code{.fmt_res()}
+over the whole grid (so labels are unique across levels). Within the same
+resolution, clusters are ordered by Leiden cluster index. The virtual root
+cluster at resolution 0 is named \code{"unresolved"}.
 }
 \keyword{internal}

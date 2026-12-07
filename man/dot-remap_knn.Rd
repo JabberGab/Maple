@@ -4,28 +4,29 @@
 \alias{.remap_knn}
 \title{Filter and remap a global KNN index to local subsample indices}
 \usage{
-.remap_knn(nn_global, sub_id, n_obs, k)
+.remap_knn(nn_global, sub_id, n_obs, graph_neighbors)
 }
 \arguments{
-\item{nn_global}{Integer matrix of dimensions (n_obs x k_max) containing
-the global KNN index for all cells, as returned by
+\item{nn_global}{Integer matrix of dimensions (n_obs x global_neighbors)
+containing the global KNN index for all cells, as returned by
 \code{BiocNeighbors::findKNN()}.}
 
 \item{sub_id}{Integer vector. Global indices of the subsampled cells.}
 
 \item{n_obs}{Integer. Total number of cells in the full dataset.}
 
-\item{k}{Integer. Number of neighbours to retain after filtering.}
+\item{graph_neighbors}{Integer. Number of neighbours to retain after
+filtering.}
 }
 \value{
 A list with two elements:
 \describe{
-\item{out_nn}{Integer matrix of dimensions (n_sub x k) containing
-the remapped KNN index for subsampled cells, with local indices
-into the subsample (1..n_sub).}
+\item{out_nn}{Integer matrix of dimensions (n_sub x graph_neighbors)
+containing the remapped KNN index for subsampled cells, with local
+indices into the subsample (1..n_sub).}
 \item{n_fallback}{Integer. Number of subsampled cells that had fewer
-than k valid neighbours after filtering and fell back to
-self-assignment.}
+than \code{graph_neighbors} valid neighbours after filtering and fell
+back to self-assignment.}
 }
 }
 \description{
@@ -35,18 +36,20 @@ subsample indices (1..n_sub). This avoids rebuilding the KNN index at
 each subsampling iteration.
 }
 \details{
-The critical assumption underlying this approach is that the nearest
-neighbours of a subsampled cell within the subsample are exactly the
-subsampled cells among its global nearest neighbours — i.e. the neighbours
-of the subsample are the subsample of the neighbours. This holds when
-k_max is large enough that the k nearest subsampled neighbours of every
-cell all appear within its k_max global neighbours. By a Binomial argument,
-the recommended rule of thumb is k_max >= k / split_prop, which ensures
-the expected number of valid neighbours after filtering equals k.
+The neighbours of each cell are kept in the order of the global index
+(nearest first), so the first \code{graph_neighbors} neighbours that belong
+to the subsample are retained. The approach assumes that these are the
+nearest subsampled neighbours of the cell, i.e. that the \code{graph_neighbors}
+nearest subsampled neighbours all appear among its \code{global_neighbors}
+global neighbours; since the Annoy index is approximate, this is the case up
+to the approximation error of the index. By a Binomial argument, the number
+of valid neighbours of a cell is Binomial(\code{global_neighbors},
+\code{split_prop}); see \code{calculate_stability()} for how to choose
+\code{global_neighbors}.
 
-Cells with fewer than k valid neighbours after filtering fall back to
-self-assignment (the cell is its own neighbour for the missing slots).
-The number of such cells is returned so \code{calculate_stability()} can
-report a summary warning to the user.
+Cells with fewer than \code{graph_neighbors} valid neighbours after
+filtering fall back to self-assignment (the cell is its own neighbour for the
+missing slots). The number of such cells is returned so that
+\code{calculate_stability()} can report a summary warning to the user.
 }
 \keyword{internal}

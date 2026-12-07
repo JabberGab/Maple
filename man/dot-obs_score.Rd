@@ -7,10 +7,10 @@
 .obs_score(star_labels, ref_labels)
 }
 \arguments{
-\item{star_labels}{Integer vector. Cluster labels for all cells from the
+\item{star_labels}{Vector. Cluster labels for all cells from the
 subsampled partition (after majority vote for held-out cells).}
 
-\item{ref_labels}{Integer vector. Cluster labels for all cells from the
+\item{ref_labels}{Vector. Cluster labels for all cells from the
 reference partition at the same resolution.}
 }
 \value{
@@ -20,9 +20,18 @@ subsampled and reference partitions for that cell's clusters.
 }
 \description{
 For each cell, computes the Jaccard similarity between its cluster in the
-subsampled partition and its cluster in the reference partition. This score
-reflects how consistently the cell is assigned across subsampling iterations.
-The per-cell Jaccard scoring approach is based on Yu et al. (2019).
+subsampled partition and its cluster in the reference partition:
+\code{n_ij / (n_i + n_j - n_ij)}, where \code{n_i} and \code{n_j} are the
+sizes of the two clusters and \code{n_ij} the number of cells they share.
+The score reflects how consistently the cell is assigned across subsampling
+iterations. The per-cell Jaccard scoring approach is based on Yu et al.
+(2019).
+}
+\details{
+Cluster sizes and shared counts are obtained by coding the two labels and
+counting the occupied (subsample cluster, reference cluster) pairs, so memory
+is proportional to the number of cells and not to the product of the numbers
+of clusters of the two partitions.
 }
 \references{
 Yu, H., Chapman, B., Di Florio, A. et al. (2019). Bootstrapping estimates

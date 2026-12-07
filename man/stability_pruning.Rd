@@ -7,10 +7,13 @@
 stability_pruning(reference, grid, scores, tree, stability_threshold, min_size)
 }
 \arguments{
-\item{reference}{Integer matrix of dimensions (n_obs x n_grid + 1) as
-returned by \code{calculate_stability()}.}
+\item{reference}{Numeric (integer-valued) matrix of dimensions
+(n_obs x n_grid + 1) as returned by \code{calculate_stability()}. Must not
+contain \code{NA}.}
 
-\item{grid}{Numeric vector of resolution values, not including resolution 0.}
+\item{grid}{Numeric vector of resolution values, not including resolution 0.
+Used to check that \code{reference} and \code{scores} have the expected
+number of columns.}
 
 \item{scores}{Numeric matrix of dimensions (n_obs x n_grid + 1) as
 returned by \code{calculate_stability()}.}
@@ -27,27 +30,28 @@ considered valid.}
 \value{
 A list with three elements:
 \describe{
-\item{final_labels}{Factor of length n_obs containing the cluster
-label for each cell, named as \code{number_Rresolution}. Cells that
-could not be resolved into any stable cluster are labelled
-\code{"unresolved"}.}
-\item{path_stability}{Numeric vector of length n_obs containing the
-minimum stability score along the path from the virtual root to the
-assigned node for each cell. \code{NA} for unresolved cells.}
-\item{tree}{The input \code{igraph} tree with node status annotations
-added: \code{"Optimal"} for final frontier nodes, \code{"Path"} for
-nodes on the path to the frontier, \code{"Tree"} for all others.}
+\item{final_labels}{Factor of length \code{n_obs}. Labels are
+\code{<number>_R<resolution>}, numbered by increasing resolution and
+then cluster id; the levels follow this order, with
+\dQuote{unresolved} last.}
+\item{path_stability}{Numeric vector of length \code{n_obs}: the minimum
+of the cell's own stability scores from level 1 to the level of its
+assigned node. \code{NA} for unresolved cells.}
+\item{tree}{The input tree with node attributes \code{node_status}
+(\dQuote{Optimal}, \dQuote{Path}, \dQuote{Tree}) and
+\code{maple_label} (label of the frontier nodes, \code{NA}
+otherwise), and edge attribute \code{is_path}.}
 }
 }
 \description{
-Traverses the stability-weighted partition tree via depth-first search to
-find the optimal frontier of valid nodes — the deepest set of nodes where
-each cluster meets both the stability and minimum size requirements. The
-pruning follows a biological principle: a split is accepted if it produces
-at least 2 valid finer clusters. Cells in failed child nodes are returned
-to their parent cluster, reflecting the reality that some cells cannot be
-confidently resolved into finer subtypes at a given resolution. A single
-split can therefore simultaneously produce finer clusters (for cells that
-resolve into valid subtypes) and a coarser cluster (for cells whose
-subtypes are invalid).
+Traverses the tree by depth-first search from the virtual root and returns
+the frontier of valid nodes. A node is valid if its stability is at least
+\code{stability_threshold} and its size at least \code{min_size}. A split of
+a node is accepted if at least two of its children yield a valid frontier,
+or if all of them do; the node is then replaced by the frontiers of its
+children. Otherwise the node itself is kept if it is valid, and discarded
+if not (a single valid child under a rejected split is discarded). Cells
+that belong to no frontier node, including all cells if the split of the
+root is rejected, are labelled \dQuote{unresolved}: the data are treated as
+a single cluster that cannot be split.
 }

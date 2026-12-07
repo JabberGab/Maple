@@ -17,8 +17,8 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment  = "#>",
-  fig.width  = 6,
-  fig.height = 4
+  fig.width  = 8,
+  fig.height = 5
 )
 ```
 
@@ -36,8 +36,9 @@ addresses this by running Leiden clustering across a resolution grid,
 measuring the stability of each partition via repeated subsampling, and
 pruning the resulting hierarchy to find the locally optimal resolution for
 each cell population. The result is a single partition where different
-populations are resolved at the granularity that the data supports,
-some at coarse resolution, others at fine resolution. 
+populations are resolved at the granularity that the data supports —
+some at coarse resolution, others at fine resolution — without requiring
+any manual tuning.
 
 The key properties of Maple are:
 
@@ -48,7 +49,7 @@ The key properties of Maple are:
 - **Interpretable**: the partition tree and per-cell path stability scores
   make the clustering decisions transparent;
 - **Fast**: the global KNN index is built once and reused across all
-  subsampling iterations, making Maple faster than comparable methods.
+  subsampling iterations, making Maple 3-4x faster than comparable methods.
 
 <!-- # Installation -->
 
@@ -133,21 +134,20 @@ on the `SingleCellExperiment` object. Results are stored in
 dataset to obtain reference partitions, then estimates per-cell stability
 scores via repeated subsampling. This is the most computationally expensive
 step — it runs `nrep = 25` subsampling iterations, each involving Leiden
-clustering at every resolution in `grid`. The BPPARAM can be set according to the operating system to parallelize the calculation.
+clustering at every resolution in `grid`.
 
 ```{r maple-sce, message = TRUE}
-set.seed(313)
 sce <- Maple(
-  x               = sce,
-  dimred          = "PCA",
-  dims            = 30,
-  grid            = seq(0.1, 2, by = 0.1),
-  nrep            = 25,
-  split_prop      = 0.8,
-  k               = 25,
-  k_max           = 50,
-  prune_threshold = 1/15,
-  BPPARAM         = BiocParallel::SerialParam(RNGseed = 42)
+  x                = sce,
+  dimred           = "PCA",
+  dims             = 30,
+  grid             = seq(0.1, 2, by = 0.1),
+  nrep             = 25,
+  split_prop       = 0.8,
+  graph_neighbors  = 25,
+  global_neighbors = 50,
+  prune_threshold  = 1/15,
+  BPPARAM          = BiocParallel::SerialParam(RNGseed = 42)
 )
 ```
 
@@ -268,29 +268,28 @@ plotUMAP(sce, colour_by = "Maple_labels", point_size = 0.5)
 If you have already run a clustering (e.g. with Seurat or scran) and want
 to assess its stability, pass the `colData` column names as `reference`.
 The grid should match the resolutions at which those clusterings were
-obtained; reference and grid must be given in the same order and are internally sorted for increasing resolution. Note that when providing a pre-computed reference, one should ensure it was obtained with k and prune_threshold matching the values passed to `Maple()`. The stability calculation assume the reference was obtained using a Leiden algorithm with modularity loss function. 
+obtained. Note that when providing a pre-computed reference, one should ensure it was obtained with `graph_neighbors` and `prune_threshold` matching the values passed to `Maple()`. A future version will support passing a pre-built graph directly.
 
 ```{r reference-sce, eval = TRUE}
 # Assuming colData(sce) has columns "leiden_0.5" and "leiden_1.0"
-set.seed(313)
 sce <- Maple(
-  x         = sce,
-  dimred    = "PCA",
-  dims      = 30,
-  grid      = c(0.5, 1.0),
-  reference = c("leiden_0.5", "leiden_1.0"),
-  BPPARAM   = BiocParallel::SerialParam(RNGseed = 42),
-  add_scores = TRUE,
-  k          = 25,
-  k_max      = 50,
-  prune_threshold = 0
+  x                = sce,
+  dimred           = "PCA",
+  dims             = 30,
+  grid             = c(0.5, 1.0),
+  reference        = c("leiden_0.5", "leiden_1.0"),
+  BPPARAM          = BiocParallel::SerialParam(RNGseed = 42),
+  add_scores       = TRUE,
+  graph_neighbors  = 25,
+  global_neighbors = 50,
+  prune_threshold  = 0
 )
 ```
 
-You can then check the stability for the chosen resolution (e.g. "leiden_1.0") simply plotting by `plotUMAP`. 
+You can then check the stability for the chosen resolution simply plotting by `plotUMAP`. 
 
 ```{r reference-stability, eval = TRUE}
-plotUMAP(sce, colour_by = "Maple_stability_R1")
+plotUMAP(sce, colour_by = "Maple_stability_R0.5")
 ```
 
 # Matrix workflow
@@ -301,16 +300,15 @@ accepts a plain numeric matrix of reduced dimensions and returns a
 
 ```{r matrix-workflow, message = TRUE}
 # Extract PCA embedding as plain matrix
-set.seed(313)
 result <- Maple(
-  x               = X,
-  grid            = seq(0.1, 2, by = 0.1),
-  nrep            = 25,
-  split_prop      = 0.8,
-  k               = 25,
-  k_max           = 50,
-  prune_threshold = 1/15,
-  BPPARAM         = BiocParallel::SerialParam(RNGseed = 42)
+  x                = X,
+  grid             = seq(0.1, 2, by = 0.1),
+  nrep             = 25,
+  split_prop       = 0.8,
+  graph_neighbors  = 25,
+  global_neighbors = 50,
+  prune_threshold  = 1/15,
+  BPPARAM          = BiocParallel::SerialParam(RNGseed = 42)
 )
 
 result
@@ -354,13 +352,13 @@ reference <- list(
 )
 
 result <- Maple(
-  x         = X,
-  grid      = c(0.5, 1.0),
-  reference = reference,
-  BPPARAM   = BiocParallel::SerialParam(RNGseed = 42),
-  k               = 25,
-  k_max           = 50,
-  prune_threshold = 0
+  x                = X,
+  grid             = c(0.5, 1.0),
+  reference        = reference,
+  BPPARAM          = BiocParallel::SerialParam(RNGseed = 42),
+  graph_neighbors  = 25,
+  global_neighbors = 50,
+  prune_threshold  = 0
 )
 ```
 

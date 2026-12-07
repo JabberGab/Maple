@@ -21,7 +21,6 @@ Imports:
     bluster,
     igraph,
     collapse,
-    Matrix,
     matrixStats,
     ggplot2,
     ggraph,

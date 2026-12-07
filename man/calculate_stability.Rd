@@ -6,33 +6,39 @@
 \usage{
 calculate_stability(
   X,
-  grid,
+  grid = NULL,
   nrep = 25,
   split_prop = 0.8,
-  k = 25,
-  k_max = 50,
+  graph_neighbors = 25,
+  global_neighbors = 50,
   prune_threshold = 1/15,
   BPPARAM = BiocParallel::SerialParam(),
-  reference = NULL
+  reference = NULL,
+  K_max = NULL,
+  K_min = 2,
+  grid_control = list()
 )
 }
 \arguments{
 \item{X}{Numeric matrix of dimensions (n_obs x dims) containing the reduced
 dimension representation of the data.}
 
-\item{grid}{Numeric vector of resolution values at which Leiden clustering
-is run on the subsampled graphs. Always required.}
+\item{grid}{\code{NULL} or a numeric vector of strictly positive, distinct
+resolutions at which Leiden clustering is run. It is sorted increasingly
+(together with \code{reference} if given; a message reports the
+reordering). Exactly one of \code{grid} and \code{K_max} must be given.}
 
 \item{nrep}{Integer. Number of subsampling iterations. Default 25.}
 
 \item{split_prop}{Numeric in (0, 1). Proportion of cells to subsample at
 each iteration. Default 0.8.}
 
-\item{k}{Integer. Number of neighbours used to build the SNN graph and
-for k-NN majority vote of held-out cells. Default 25.}
+\item{graph_neighbors}{Integer. Number of neighbours used to build the SNN
+graph and for the k-NN majority vote of held-out cells. Default 25.}
 
-\item{k_max}{Integer. Number of neighbours in the global KNN index.
-Must satisfy \code{k_max >= k / split_prop}. Default 50.}
+\item{global_neighbors}{Integer, at least \code{graph_neighbors}. Number of
+neighbours in the global KNN index, from which the neighbours of each
+subsample are taken. See Details for how to choose it. Default 50.}
 
 \item{prune_threshold}{Numeric between 0 and 1. SNN edge weight threshold.
 Default \code{1/15}.}
@@ -42,23 +48,42 @@ Default is \code{SerialParam()} for serial execution, which works on all
 platforms. For parallel execution pass \code{MulticoreParam(workers = 4)}
 on Linux/macOS, \code{SnowParam(workers = 4)} on Windows, or
 \code{MulticoreParam(workers = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK")))}
-on a SLURM HPC cluster.}
+on a SLURM HPC cluster. Set \code{RNGseed} for reproducible runs (also with
+\code{SerialParam()}); see the Reproducibility and Memory paragraphs in
+Details.}
 
-\item{reference}{A named list of integer vectors of length \code{n_obs},
-one per resolution in \code{grid}, providing pre-computed reference
-partitions. If NULL, reference partitions are computed via Leiden
-clustering on the full graph at each resolution in \code{grid}.
-Must have the same length as \code{grid} if provided.}
+\item{reference}{\code{NULL} or partitions at each resolution of \code{grid}
+(same order): a list of vectors, or a matrix or data frame with one column
+per resolution, each of length \code{n_obs}. Cluster ids must be
+non-missing. If \code{NULL}, they are computed by Leiden clustering on the
+full graph (or taken from the grid search when \code{K_max} is given).
+Requires \code{grid}.}
+
+\item{K_max}{\code{NULL} or a single integer greater than \code{K_min}.
+Largest number of clusters wanted; if given, the grid is found
+automatically with \code{make_grid()}.}
+
+\item{K_min}{Single integer, at least 2. Smallest number of clusters wanted
+for the automatic grid. Ignored (with a warning if not 2) when
+\code{grid} is given. Default 2.}
+
+\item{grid_control}{Named list of further arguments for \code{make_grid()}
+(e.g. \code{n_levels}, \code{seed}, \code{warm_start}). Ignored when
+\code{grid} is given. Default \code{list()}.}
 }
 \value{
-A list with two elements:
+A list with four elements:
 \describe{
-\item{scores}{Numeric matrix of dimensions (n_obs x n_grid + 1) containing
-average per-cell Jaccard stability scores across all iterations,
-with a prepended column of 1s for the virtual root at resolution 0.}
-\item{reference}{Integer matrix of dimensions (n_obs x n_grid + 1)
-containing the reference partition labels at each resolution, with a
-prepended column of 1s for the virtual root at resolution 0.}
+\item{scores}{Numeric matrix, \code{n_obs x (n_grid + 1)}: mean per-cell
+Jaccard stability over the \code{nrep} subsamples. Column 1 is the
+virtual root (resolution 0, all 1). Columns are named by resolution
+(display only).}
+\item{reference}{Numeric (integer-valued) matrix,
+\code{n_obs x (n_grid + 1)}: reference cluster ids per resolution;
+column 1 is the virtual root (all 1).}
+\item{grid}{The resolutions used, in increasing order.}
+\item{grid_info}{\code{NULL} if \code{grid} was supplied, otherwise the
+output of \code{make_grid()} without its \code{reference} element.}
 }
 }
 \description{
@@ -70,15 +95,57 @@ are averaged across \code{nrep} iterations.
 }
 \details{
 The stability-via-subsampling framework follows Yu et al. (2019). A global
-KNN index is built once using \code{k_max} neighbours and filtered to each
-subsample via \code{.remap_knn()}, avoiding repeated index construction.
-By a Binomial argument, the recommended rule of thumb is
-\code{k_max >= k / split_prop}, which ensures the expected number of valid
-neighbours after filtering equals \code{k}.
+KNN index is built once with \code{global_neighbors} neighbours per cell and
+filtered to each subsample via \code{.remap_knn()}, avoiding repeated index
+construction.
+
+By a Binomial argument, the number of valid neighbours of a cell after
+filtering to a subsample is Binomial(\code{global_neighbors},
+\code{split_prop}). \code{global_neighbors = graph_neighbors / split_prop}
+only gives \code{graph_neighbors} valid neighbours on average, so a large
+fraction of the cells (about 40\\% for the defaults of 25 and 0.8) would fall
+short; a margin is needed. The probability that a cell has fewer than
+\code{graph_neighbors} valid neighbours is
+\code{pbinom(graph_neighbors - 1, global_neighbors, split_prop)}: about
+5e-5 for \code{global_neighbors = 45} and 5e-7 for the default 50. A warning
+is given before the run if this probability exceeds 1e-4 (for the defaults,
+\code{global_neighbors < 45}). Cells that still fall short repeat themselves
+as neighbours (their own index fills the missing slots) and are counted; a
+second warning is given at the end if they exceed 0.01\\% of all
+cell-iterations.
+
+The resolution grid is given in one of two ways:
+\itemize{
+\item \code{grid}: a user-supplied vector of resolutions (optionally with
+pre-computed \code{reference} partitions);
+\item \code{K_max} (and optionally \code{K_min}): the grid is found by
+\code{make_grid()} on the reference SNN graph, i.e. the same graph built
+from the global KNN index that is used for the subsamples, and the
+partitions found by the search are used as reference partitions.
+}
+
+\strong{Reproducibility.} Leiden and the subsampling are random and run
+through BiocParallel, which draws its own random streams:
+\code{set.seed()} alone does not make the result reproducible, not even
+with \code{SerialParam()}. Set \code{RNGseed} in the
+\code{BiocParallelParam}, e.g. \code{SerialParam(RNGseed = 1)} or
+\code{MulticoreParam(4, RNGseed = 1)}; the result is then identical for the
+serial and the multicore backends. With the automatic grid, the reference
+partitions come from \code{make_grid()} and are controlled by
+\code{grid_control$seed} (default 42), independently of \code{RNGseed}.
+
+\strong{Memory.} Each worker builds the SNN graph of its subsample, so peak
+memory is roughly the number of workers times the per-worker peak. On large
+datasets choose \code{workers} according to the available memory. The
+returned score and reference matrices have \code{n_obs x (n_grid + 1)}
+entries each.
 }
 \references{
 Yu, H., Chapman, B., Di Florio, A. et al. (2019). Bootstrapping estimates
 of stability for clusters, observations and model selection.
 \emph{Computational Statistics}, \strong{34}, 349--372.
 \doi{10.1007/s00180-018-0830-y}
+}
+\seealso{
+\code{\link{make_grid}}
 }

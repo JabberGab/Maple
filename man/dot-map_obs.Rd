@@ -4,30 +4,39 @@
 \alias{.map_obs}
 \title{Classify held-out cells via k-NN majority vote}
 \usage{
-.map_obs(n_obs, id, labels, k, nns)
+.map_obs(n_obs, id, labels, graph_neighbors, nns)
 }
 \arguments{
 \item{n_obs}{Integer. Total number of cells in the full dataset.}
 
-\item{id}{Integer vector. Indices of the subsampled cells.}
+\item{id}{Integer vector. Indices of the subsampled cells;
+\code{labels[i]} is the label of cell \code{id[i]}.}
 
-\item{labels}{Integer vector. Cluster labels for the subsampled cells,
+\item{labels}{Numeric vector. Cluster labels for the subsampled cells,
 as returned by Leiden clustering on the subsampled graph.}
 
-\item{k}{Integer. Number of nearest neighbours to use for majority vote.}
+\item{graph_neighbors}{Integer. Number of nearest neighbours used for the
+majority vote.}
 
-\item{nns}{List output of \code{BiocNeighbors::queryKNN()}, containing
-an \code{index} matrix of dimensions (n_held_out x k) with local
-indices into the subsampled cells for each held-out cell.}
+\item{nns}{List output of \code{BiocNeighbors::queryKNN()}, containing an
+\code{index} matrix of dimensions (n_held_out x graph_neighbors). Row
+\code{j} belongs to the \code{j}-th held-out cell in increasing order of
+its global index (the order of \code{seq_len(n_obs)[-id]}); its entries are
+local indices into the subsampled cells, sorted by increasing distance.}
 }
 \value{
-Integer vector of length \code{n_obs} containing cluster labels
-for all cells — subsampled cells retain their Leiden label, held-out
-cells receive the majority vote label from their k nearest neighbours
-in the subsample.
+Numeric vector of length \code{n_obs} containing cluster labels
+for all cells: subsampled cells retain their Leiden label, held-out
+cells receive the majority vote label of their nearest neighbours in the
+subsample.
 }
 \description{
 Assigns cluster labels to held-out cells by majority vote over their
-k nearest neighbours within the subsampled partition.
+\code{graph_neighbors} nearest neighbours within the subsampled partition.
+The vote is unweighted. In a tie, \code{collapse::fmode()} (default
+\code{ties = "first"}) returns the tied label that first reaches the maximum
+count when the neighbours are scanned from nearest to farthest; for
+neighbours labelled 3, 1, 1, 3 (nearest first) the result is 1, not the
+label 3 of the nearest neighbour.
 }
 \keyword{internal}

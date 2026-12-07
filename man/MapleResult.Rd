@@ -4,16 +4,20 @@
 \alias{MapleResult}
 \title{Create a MapleResult object}
 \usage{
-MapleResult(reference, scores, grid)
+MapleResult(reference, scores, grid, grid_info = NULL)
 }
 \arguments{
-\item{reference}{Integer matrix (n_obs x n_grid + 1) of reference
-partition labels, with a prepended column of 1s for the virtual root.}
+\item{reference}{Numeric (integer-valued) matrix (n_obs x n_grid + 1) of
+reference partition labels, with a prepended column of 1s for the virtual
+root.}
 
 \item{scores}{Numeric matrix (n_obs x n_grid + 1) of per-cell Jaccard
 stability scores, with a prepended column of 1s for the virtual root.}
 
 \item{grid}{Numeric vector of resolution values.}
+
+\item{grid_info}{\code{NULL} or the output of \code{make_grid()} (without
+\code{reference}) when the grid was searched from \code{K_max}.}
 }
 \value{
 A \code{MapleResult} object.

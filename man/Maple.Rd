@@ -12,14 +12,17 @@ Maple(x, ...)
 
 \method{Maple}{matrix}(
   x,
-  grid,
+  grid = NULL,
   nrep = 25,
   split_prop = 0.8,
-  k = 25,
-  k_max = 50,
+  graph_neighbors = 25,
+  global_neighbors = 50,
   prune_threshold = 1/15,
   BPPARAM = BiocParallel::SerialParam(),
   reference = NULL,
+  K_max = NULL,
+  K_min = 2,
+  grid_control = list(),
   ...
 )
 
@@ -31,15 +34,18 @@ Maple(x, ...)
   x,
   dimred,
   dims,
-  grid,
+  grid = NULL,
   nrep = 25,
   split_prop = 0.8,
-  k = 25,
-  k_max = 50,
+  graph_neighbors = 25,
+  global_neighbors = 50,
   prune_threshold = 1/15,
   BPPARAM = BiocParallel::SerialParam(),
   reference = NULL,
   add_scores = FALSE,
+  K_max = NULL,
+  K_min = 2,
+  grid_control = list(),
   ...
 )
 }
@@ -47,23 +53,28 @@ Maple(x, ...)
 \item{x}{A \code{SingleCellExperiment} object, a numeric matrix, or a
 data frame of dimensions (n_obs x dims).}
 
-\item{...}{Further arguments (ignored).}
+\item{...}{Not used; unknown arguments raise an error.}
 
-\item{grid}{Numeric vector of resolution values at which Leiden clustering
-is run. Must have at least 2 values. If \code{reference} is provided,
-\code{grid} should match the resolutions at which the reference
-clustering was obtained.}
+\item{grid}{\code{NULL} or a numeric vector of strictly positive, distinct
+resolution values at which Leiden clustering is run. Exactly one of
+\code{grid} and \code{K_max} must be given. If \code{reference} is
+provided, \code{grid} must give the resolutions at which the reference
+clusterings were obtained, in the same order. \code{grid} is sorted
+increasingly, together with \code{reference}.}
 
 \item{nrep}{Integer. Number of subsampling iterations. Default 25.}
 
 \item{split_prop}{Numeric in (0, 1). Proportion of cells to subsample.
 Default 0.8.}
 
-\item{k}{Integer. Number of neighbours for SNN graph and majority vote.
-Default 25.}
+\item{graph_neighbors}{Integer. Number of neighbours used to build the SNN
+graph and for the k-NN majority vote of held-out cells. Default 25.}
 
-\item{k_max}{Integer. Number of neighbours in global KNN index. Must
-satisfy \code{k_max >= k / split_prop}. Default 50.}
+\item{global_neighbors}{Integer, at least \code{graph_neighbors}. Number of
+neighbours in the global KNN index, from which the neighbours of each
+subsample are taken. A warning is given if it is too small for
+\code{graph_neighbors} and \code{split_prop} (see
+\code{\link{calculate_stability}}). Default 50.}
 
 \item{prune_threshold}{Numeric between 0 and 1. SNN edge weight threshold.
 Default \code{1/15}.}
@@ -73,12 +84,24 @@ Default \code{1/15}.}
 parallel execution on Linux/macOS, \code{SnowParam(workers = 4)} on
 Windows, or
 \code{MulticoreParam(workers = as.integer(Sys.getenv("SLURM_CPUS_PER_TASK")))}
-on SLURM.}
+on SLURM. Set \code{RNGseed} for reproducible runs (also with
+\code{SerialParam()}); see Reproducibility and Memory above.}
 
 \item{reference}{\code{NULL} (default), a character vector of
 \code{colData(sce)} column names (one per resolution in \code{grid},
-SCE input only), or a named list of integer vectors (one per resolution
-in \code{grid}).}
+SCE input only), or partitions given as a list of vectors, or a matrix or
+data frame with one column per resolution in \code{grid}. Cluster ids can
+be any non-missing labels. Requires \code{grid}.}
+
+\item{K_max}{\code{NULL} (default) or a single integer greater than
+\code{K_min}. Largest number of clusters expected. If given, the grid is
+found automatically.}
+
+\item{K_min}{Single integer, at least 2. Smallest number of clusters
+expected, for the automatic grid. Default 2.}
+
+\item{grid_control}{Named list of further arguments for \code{make_grid()}
+(e.g. \code{list(n_levels = 15, seed = 1)}). Default \code{list()}.}
 
 \item{dimred}{Character. Name of the reduced dimension to use. Required
 when \code{x} is a \code{SingleCellExperiment}.}
@@ -93,7 +116,14 @@ Default \code{FALSE}.}
 }
 \value{
 A \code{SingleCellExperiment} with results in
-\code{metadata(sce)$Maple}, or a \code{MapleResult} object.
+\code{metadata(sce)$Maple} (and, with \code{add_scores = TRUE}, the
+per-resolution scores in \code{colData}), or a \code{MapleResult} object.
+A \code{MapleResult} is a list with \code{reference} and \code{scores}
+(matrices with one column per resolution of \code{grid}, preceded by the
+virtual root), \code{grid}, \code{grid_info}, and the elements filled by
+the next steps: \code{tree}, \code{pruned_tree}, \code{labels} and
+\code{path_stability}. When the grid was searched, the search is stored in
+\code{$grid_info} and can be plotted with \code{plotGrid()}.
 }
 \description{
 Runs the first step of the Maple pipeline by computing per-cell stability
@@ -101,12 +131,36 @@ scores across a resolution grid via repeated subsampling and Leiden
 clustering.
 }
 \details{
+The grid is either supplied (\code{grid}) or found automatically from the
+expected range of the number of clusters (\code{K_max}, and optionally
+\code{K_min}); see \code{\link{make_grid}}. The automatic search runs on the
+same reference graph used by the stability step, and its partitions are used
+as reference partitions, so no Leiden run is repeated.
+
 Accepts a \code{SingleCellExperiment} object, a numeric matrix, or a
 data frame of reduced dimensions. Returns the same type as the input —
 a \code{SingleCellExperiment} with results stored in
-\code{metadata(sce)$Maple}, or a \code{MapleResult} object.
+\code{metadata(sce)$Maple}, or a \code{MapleResult} object. Running
+\code{Maple()} again on a \code{SingleCellExperiment} replaces the stored
+result and removes the \code{colData} columns of the previous run
+(\code{Maple_labels}, \code{Maple_path_stability} and
+\code{Maple_stability_R*}).
+
+\strong{Reproducibility.} Leiden and the subsampling are random and run
+through BiocParallel: \code{set.seed()} alone does not make the result
+reproducible, not even with \code{SerialParam()}. Set \code{RNGseed} in
+\code{BPPARAM}, e.g. \code{SerialParam(RNGseed = 1)}. With the automatic
+grid, the reference partitions are controlled by \code{grid_control$seed}
+(default 42).
+
+\strong{Memory.} Each worker builds the SNN graph of its subsample, so the
+peak memory is roughly the number of workers times the per-worker peak. A
+large \code{SingleCellExperiment} already in memory counts against the
+limit: with big datasets, extract the reduced dimensions as a matrix and
+remove the object before running \code{Maple()}.
 }
 \seealso{
 \code{\link{grow_Maple}}, \code{\link{cut_Maple}},
-\code{\link{calculate_stability}}
+\code{\link{calculate_stability}}, \code{\link{make_grid}},
+\code{\link{plotGrid}}
 }

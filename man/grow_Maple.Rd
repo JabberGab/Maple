@@ -19,7 +19,7 @@ grow_Maple(x, ...)
 \item{x}{A \code{SingleCellExperiment} or \code{MapleResult} object on
 which \code{Maple()} has been run.}
 
-\item{...}{Further arguments (ignored).}
+\item{...}{Not used; unknown arguments raise an error.}
 
 \item{in_prop_threshold}{Numeric between 0 and 1. Minimum proportion of a child
 cluster's cells that must come from a single parent cluster for the
@@ -32,7 +32,9 @@ used to assign a stability value to each node. Default 0.2.}
 Default \code{TRUE}.}
 }
 \value{
-The same type as the input with the tree added.
+The same type as the input with the tree added. The results of a
+previous \code{cut_Maple()} (labels, path stability, pruned tree) are
+removed, as they refer to the previous tree.
 }
 \description{
 Runs the second step of the Maple pipeline by constructing a

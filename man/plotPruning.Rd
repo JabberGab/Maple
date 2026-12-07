@@ -4,34 +4,20 @@
 \alias{plotPruning}
 \title{Plot the Maple pruning selection}
 \usage{
-plotPruning(
-  x,
-  path_color = "#D7263D",
-  tree_color = "grey80",
-  optimal_color = "#7A111E"
-)
+plotPruning(x)
 }
 \arguments{
 \item{x}{A \code{SingleCellExperiment} or \code{MapleResult} object on
 which \code{Maple()}, \code{grow_Maple()} and \code{cut_Maple()} have
 been run.}
-
-\item{path_color}{Character. Colour for path nodes and edges.
-Default \code{"#D7263D"}.}
-
-\item{tree_color}{Character. Colour for non-path tree nodes and edges.
-Default \code{"grey80"}.}
-
-\item{optimal_color}{Character. Colour for optimal frontier nodes.
-Default \code{"#7A111E"}.}
 }
 \value{
-A \code{ggplot2} object.
+A \code{ggplot} object.
 }
 \description{
-Visualises the result of \code{cut_Maple()} by highlighting the optimal
-frontier nodes, the path leading to them, and the remaining tree nodes
-in distinct colours.
+Visualises the result of \code{cut_Maple()} on the partition tree: the nodes
+selected as final clusters, the path that leads from the root to them, and
+the rest of the tree.
 }
 \seealso{
 \code{\link{cut_Maple}}, \code{\link{plotTree}}

@@ -7,34 +7,46 @@
 .create_graph(nn, prune_threshold)
 }
 \arguments{
-\item{nn}{Integer matrix of dimensions (n_cells x k) containing the indices
-of the k nearest neighbours for each cell, as returned by
+\item{nn}{Integer matrix of dimensions (n_cells x neighbours) containing the
+indices of the nearest neighbours of each cell, as returned by
 \code{BiocNeighbors::findKNN()} or \code{.remap_knn()}.}
 
-\item{prune_threshold}{Numeric between 0 and 1. Edges with Jaccard weight strictly
-below this value are removed from the SNN graph. Higher values produce
-sparser graphs and coarser clusters. Default in \code{Maple()} is
-\code{1/15}, matching Seurat's convention, empirically chosen for k = 25.}
+\item{prune_threshold}{Numeric between 0 and 1. Edges with Jaccard weight
+strictly below this value are removed from the SNN graph. Higher values
+produce sparser graphs and coarser clusters. Default in
+\code{calculate_stability()} is \code{1/15}, the default of Seurat's
+\code{prune.SNN}.}
 }
 \value{
 An undirected weighted \code{igraph} object with SNN Jaccard weights
-on remaining edges.
+(edge attribute \code{weight}) on the remaining edges. All cells are kept
+as vertices, so cells left without edges are isolated vertices.
 }
 \description{
 Constructs a Shared Nearest Neighbour (SNN) graph from a KNN index matrix,
 weights edges by the Jaccard similarity between neighbourhood sets, and
 removes edges whose weight falls below a pruning threshold. Called on both
-the full KNN index (to build the reference graph) and the filtered subsample
-KNN index (to build each subsampled graph). Note that the subsampled graph is
-not a subgraph of the full graph — both edge presence and weights change when
-the neighbourhood structure is recomputed within the subsample.
+the full KNN index (to build the reference graph, also used by the grid
+search) and the filtered subsample KNN index (to build each subsampled
+graph). Note that the subsampled graph is not a subgraph of the full graph:
+both edge presence and weights change when the neighbourhood structure is
+recomputed within the subsample.
 }
 \details{
-With larger k values the SNN graph becomes denser compared to typical
-scran/bluster usage (k = 10). Pruning via \code{prune_threshold} is
-therefore important to remove spurious weak connections. The larger k
-is motivated by the subsampling design: each cell needs enough neighbours
-to retain at least k valid connections after filtering to the subsample
-(see \code{Maple()} for the binomial argument underlying this choice).
+With larger numbers of neighbours the SNN graph becomes denser compared to
+typical scran/bluster usage (10 neighbours). Pruning via
+\code{prune_threshold} is therefore important to remove spurious weak
+connections. The larger \code{global_neighbors} of
+\code{calculate_stability()} is motivated by the subsampling design: each
+cell needs enough neighbours to retain \code{graph_neighbors} valid
+connections after filtering to the subsample (see
+\code{calculate_stability()} for the Binomial argument).
+
+Memory: the unpruned graph is the peak of the function (it has of the order
+of \code{n_cells * graph_neighbors} to \code{n_cells * graph_neighbors^2 / 2}
+edges before pruning), and every worker of \code{calculate_stability()}
+builds one. Pruning is done directly on the graph, without converting it to
+a sparse matrix, which keeps the peak well below that of a round trip
+through \code{as_adjacency_matrix()}.
 }
 \keyword{internal}

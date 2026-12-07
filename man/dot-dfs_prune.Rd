@@ -17,7 +17,7 @@ to a character vector of its children, as produced by
 and minimum size requirements, as defined in \code{stability_pruning()}.}
 
 \item{memo}{An \code{environment} used as a hash table for memoisation.
-Shared across all root node calls to avoid redundant computation.}
+Shared across all calls to avoid redundant computation.}
 }
 \value{
 A character vector of node names forming the valid frontier of the
@@ -25,24 +25,29 @@ subtree rooted at \code{node}, or \code{NULL} if no valid node exists
 in the subtree.
 }
 \description{
-Traverses the partition tree post-order to find the optimal frontier of
-valid nodes — the deepest set of nodes where each cluster meets both the
-stability and minimum size requirements. The pruning is guided by a
-biological principle: a split is accepted if it produces at least 2 valid
-subtypes, meaning genuine new substructure is discovered. Cells in failed
-child nodes are not lost — they are returned to the parent cluster,
-reflecting the biological reality that some cells cannot be confidently
-resolved into finer subtypes at a given resolution.
+Traverses the partition tree post-order and returns the frontier of valid
+nodes of the subtree rooted at \code{node}.
 }
 \details{
-A key consequence of this design is that a single split can simultaneously
-produce finer clusters (for cells that resolve into valid subtypes) and a
-coarser cluster (for cells whose subtypes are invalid). Maple therefore
-finds the locally appropriate resolution for each cell population rather
-than imposing a globally uniform granularity.
+The frontiers of the children are computed first. The split of a node is
+accepted if at least two children yield a valid frontier, or if all of them
+do (which covers nodes with a single child); the node is then replaced by
+the union of the frontiers of its children. The cells of the children
+without a valid frontier are left out of it: they are unresolved unless
+another frontier node contains them. If the split is rejected, the node
+itself is returned when it is valid and \code{NULL} otherwise; in
+particular, a single valid child under a rejected split is discarded together
+with its subtree. Called on the virtual root, a rejected split means that the
+data are treated as a single cluster that cannot be divided into stable
+groups.
+
+Maple therefore finds the locally appropriate resolution for each cell
+population rather than imposing a globally uniform granularity: the same
+split can give finer clusters for cells that resolve into valid subtypes and
+leave other cells unresolved.
 
 Memoisation via a shared environment ensures each node is visited at most
-once across all root nodes, which is important since multiple coarser
-clusters can share finer descendants in the tree.
+once, which is important since a node can have several parents in the tree
+(when \code{in_prop_threshold < 0.5}).
 }
 \keyword{internal}
