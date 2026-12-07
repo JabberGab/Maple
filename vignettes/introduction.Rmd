@@ -54,7 +54,7 @@ The key properties of Maple are:
 
 
 <!-- # Install from GitHub -->
-<!-- remotes::install_github("yourusername/Maple") -->
+<!-- remotes::install_github("JabberGab/Maple") -->
 
 # Data preparation
 
